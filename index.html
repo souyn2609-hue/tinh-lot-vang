@@ -28,6 +28,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .loss{font-size:clamp(34px,8vw,46px);font-weight:800;line-height:1.05;color:var(--claret)}
 .lot{font-size:clamp(56px,15vw,84px);font-weight:800;line-height:1}
+#picks button{padding:8px 10px;line-height:1.35;font-size:14px}#picks b{display:block;font-size:18px}
 .warn{background:var(--claret);color:var(--on);border-radius:7px;padding:10px 12px;font-size:15px}
 .warn:empty,#market:empty{display:none}
 dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 12px}dd{margin:0;font-weight:800;text-align:right}
@@ -46,6 +47,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}details .two{margin-top:1
 <div class="cols">
  <div class="stack">
   <section class="stack">
+   <div><label>Loại tài khoản</label><div class="row"><button type="button" id="accPro">Pro</button><button type="button" id="accCent">Cent (USC)</button></div></div>
    <div><label for="cap">Vốn hiện tại (USD)</label><input id="cap" type="number" inputmode="decimal" min="0" step="any"><p class="soft" id="capNote"></p></div>
    <div><label for="risk">Rủi ro mỗi lệnh (%)</label><div class="row"><button type="button" data-r="4">4%</button><button type="button" data-r="9">9%</button><input id="risk" type="number" inputmode="decimal" min="0" max="100" step="any"></div></div>
    <div><p class="soft">Lệnh tới nếu thua sẽ mất</p><p class="loss" id="loss">–</p><p class="soft" id="next"></p></div>
@@ -71,10 +73,11 @@ summary{cursor:pointer;font-weight:600;min-height:32px}details .two{margin-top:1
   <div class="row"><button type="button" id="buy">Mua (Buy)</button><button type="button" id="sell">Bán (Sell)</button></div>
   <button type="button" class="main" id="go">Bắt đầu vào lệnh</button>
   <p class="warn" id="warn" role="alert"></p>
-  <div><p class="soft" id="state">Xem trước</p><p><span class="lot" id="lot">–</span> <b>lot</b></p></div>
+  <div><p class="soft" id="state">Xem trước</p><p><span class="lot" id="lot">–</span> <b>lot</b></p><p class="soft" id="exact"></p></div>
+  <div class="row" id="picks"><button type="button" id="lo"></button><button type="button" id="hi"></button></div>
   <dl><dt>Giá vào</dt><dd id="entry">–</dd><dt id="slT">Cắt lỗ (SL)</dt><dd id="sl">–</dd><dt id="tpT">Chốt lời (TP)</dt><dd id="tp">–</dd><dt>Thua thật với số lot này</dt><dd id="real">–</dd></dl>
   <div id="close" class="stack" hidden>
-   <div><label for="pnl">Lãi/lỗ thật (USD, thua thì gõ số âm)</label><input id="pnl" type="number" step="any" placeholder="Để trống: tính theo % đã đặt"></div>
+   <div><label for="pnl">Lãi/lỗ thật (USD, thua thì gõ số âm)</label><input id="pnl" type="number" step="any" placeholder="Gõ số trên Exness rồi bấm Lưu"></div>
    <div class="row"><button type="button" class="win" id="win">Thắng</button><button type="button" class="lose" id="lose">Thua</button><button type="button" id="save">Lưu số thật</button></div>
    <button type="button" id="cancel">Hủy, chưa vào lệnh</button>
   </div>
@@ -84,7 +87,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}details .two{margin-top:1
  <section><h2 id="ddT">Nếu thua liên tiếp</h2><div id="dd"></div></section>
  <section><h2>Lịch sử lệnh</h2><p class="soft" id="none">Chưa có lệnh nào. Bấm Thắng hoặc Thua sau mỗi lệnh, vốn sẽ tự cộng trừ.</p><div class="scroll"><table id="tbl" hidden><thead><tr><th>Lúc</th><th>Lệnh</th><th>Lãi/lỗ</th><th>Vốn sau</th></tr></thead><tbody id="hist"></tbody></table></div><button type="button" id="undo" hidden style="margin-top:12px">Hoàn tác lệnh gần nhất</button></section>
 </div>
-<p class="soft" style="margin-top:16px">Giá là giá vàng giao ngay tham khảo, ATR tính từ nến H1 của hợp đồng vàng trên sàn crypto, đã bỏ giờ sàn vàng nghỉ. Cả hai có thể lệch chút so với Exness: muốn khớp hẳn thì gõ đè số trên MT4/MT5. Trượt giá hoặc nhảy giá có thể làm lỗ nhiều hơn mức tính. Dữ liệu chỉ lưu trong trình duyệt này.</p>
+<p class="soft" style="margin-top:16px">Giá là giá vàng giao ngay tham khảo, ATR tính từ nến H1 của hợp đồng vàng trên sàn crypto, đã bỏ giờ sàn vàng nghỉ. Cả hai có thể lệch chút so với Exness: muốn khớp hẳn thì gõ đè số trên MT4/MT5. Trượt giá hoặc nhảy giá có thể làm lỗ nhiều hơn mức tính. Pro: 1 lot = 100 oz. Standard Cent (XAUUSDc): 1 lot = 1 oz. Vốn và lịch sử hai tài khoản tách riêng. Dữ liệu chỉ lưu trong trình duyệt này.</p>
 </main>
 <script id="core">
 // ---- Phần tính toán ----
@@ -98,8 +101,10 @@ function calcATR(c,n,type){const tr=c.slice(1).map((k,i)=>Math.max(k.h,c[i].c)-M
  let a=sum(tr.slice(0,n))/n;for(const t of tr.slice(n))a=(a*(n-1)+t)/n;return a}
 function series(v,n,type){const o=[];let e;v.forEach((x,i)=>{if(i<n-1)return;if(type==='sma'||e===undefined)e=sum(v.slice(i-n+1,i+1))/n;else e+=(x-e)*2/(n+1);o[i]=e});return o}
 function maState(c,type){const v=c.map(k=>k.c),a=series(v,9,type),b=series(v,21,type);let i=v.length-1;if(i<21)return null;const up=a[i]>b[i];let ago=0;while(i>20&&(a[i]>b[i])===up){i--;ago++}return{up,ago}}
-function plan(s,price,atr){const risk=s.cap*s.risk/100,dist=atr*s.mult,per=dist*s.size+s.fee,raw=risk/per,lot=Math.floor(raw*100+1e-7)/100,sg=s.side==='buy'?1:-1;
- return{risk,dist,per,raw,lot,entry:price,sl:price-sg*dist,tp:price+sg*dist*s.rr,real:lot*per}}
+function plan(s,price,atr){const risk=s.cap*s.risk/100,dist=atr*s.mult,per=dist*s.size+s.fee,raw=risk/per,lo=Math.floor(raw*100+1e-7)/100,hi=Math.ceil(raw*100-1e-7)/100,sg=s.side==='buy'?1:-1;
+ return{risk,dist,per,raw,lo,hi,entry:price,sl:price-sg*dist,tp:price+sg*dist*s.rr}}
+// Tiền thua/thắng thật của đúng số lot đã chọn
+function withLot(s,t,lot){return{...t,lot,real:lot*t.per,win:lot*(t.dist*s.rr*s.size-s.fee)}}
 async function get(u){try{return await get1(u)}catch(e){return get1(u)}}
 async function get1(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 const FEEDS=[
@@ -115,9 +120,14 @@ async function getSpot(){try{const j=await get('https://api.gold-api.com/price/X
 {
 const $=i=>document.getElementById(i),KEY='lot-vang-v1';
 const S={cap:1000,risk:4,mult:2,rr:1,period:14,atrType:'sma',maType:'sma',size:100,fee:0,side:'buy',sample:true,open:null,hist:[]};
+const PER=['cap','risk','size','fee','sample','open','hist'];
+S.acc='pro';S.other={cap:15,risk:4,size:1,fee:0,sample:true,open:null,hist:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+let pick='lo';const cent=()=>S.acc==='cent';
 let canSave=true;const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){canSave=false}};
 const usd=(x,d=2)=>(x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usc=x=>Math.round(x*100).toLocaleString('en-US')+' USC';
+const both=x=>usd(x)+(cent()?` (${usc(x)})`:'');
 const px=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const hm=t=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
 const FIELDS=['cap','risk','mult','rr','period','size','fee'],SEL=['atrType','maType'];
@@ -143,16 +153,23 @@ async function refresh(){
 }
 function draw(){
  const o=S.open,ok=valid(),risk=ok?S.cap*S.risk/100:0,r=S.risk/100;
- $('capNote').textContent=(S.sample?'Đây là số mẫu, sửa thành vốn thật. ':'')+(canSave?'':'Trình duyệt này không cho lưu, tắt đi là mất dữ liệu.');
+ $('accPro').setAttribute('aria-pressed',!cent());$('accCent').setAttribute('aria-pressed',cent());
+ $('capNote').textContent=(cent()&&S.cap>0?`= ${usc(S.cap)} trong tài khoản Standard Cent. `:'')+(S.sample?'Đây là số mẫu, sửa thành vốn thật. ':'')+(canSave?'':'Trình duyệt này không cho lưu, tắt đi là mất dữ liệu.');
  document.querySelectorAll('[data-r]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.r===S.risk);b.disabled=!!o});
- $('loss').textContent=ok?usd(risk):'–';
- $('next').textContent=ok?`Thắng: vốn lên ${usd(S.cap+risk*S.rr)}, lệnh sau rủi ro ${usd((S.cap+risk*S.rr)*r)}. Thua: vốn còn ${usd(S.cap-risk)}, lệnh sau rủi ro ${usd((S.cap-risk)*r)}.`:'Nhập vốn và % rủi ro lớn hơn 0.';
+ $('loss').textContent=ok?usd(risk)+(cent()?` = ${usc(risk)}`:''):'–';
  for(const f of[...FIELDS,...SEL,'price','atr','refresh','go','buy','sell'])$(f).disabled=!!o||(busy&&(f==='refresh'||f==='go'));
  const side=o?o.side:S.side;$('buy').setAttribute('aria-pressed',side==='buy');$('sell').setAttribute('aria-pressed',side==='sell');
- const p=+$('price').value,a=+$('atr').value,t=o||(ok&&p>0&&a>0?plan(S,p,a):null);let w=msg;
- $('lot').textContent=t?t.lot.toFixed(2):'–';$('entry').textContent=t?px(t.entry):'–';$('sl').textContent=t?px(t.sl):'–';$('tp').textContent=t?px(t.tp):'–';$('real').textContent=t?usd(t.real):'–';
+ const p=+$('price').value,a=+$('atr').value,b=!o&&ok&&p>0&&a>0?plan(S,p,a):null,t=o||(b?withLot(S,b,b[pick]):null);let w=msg;
+ const L=t&&t.lot>0?t.real:risk,W=t&&t.lot>0?(t.win??t.real*t.rr):risk*S.rr;
+ $('next').textContent=ok?`Thắng: vốn lên ${usd(S.cap+W)}, lệnh sau rủi ro ${usd((S.cap+W)*r)}. Thua: vốn còn ${usd(S.cap-L)}, lệnh sau rủi ro ${usd(Math.max(0,S.cap-L)*r)}.`:'Nhập vốn và % rủi ro lớn hơn 0.';
+ $('exact').textContent=b?`Đúng ${S.risk}% là ${b.raw.toFixed(4)} lot. Sàn chỉ nhận bước 0.01, chọn một mức:`:'';
+ $('picks').hidden=!b;if(b)for(const k of['lo','hi']){const v=b[k],e=$(k);e.hidden=k==='lo'?v<.01:b.hi===b.lo;e.setAttribute('aria-pressed',pick===k);e.innerHTML=`<b>${v.toFixed(2)} lot</b>lỗ ${both(v*b.per)}, ${(v*b.per/S.cap*100).toFixed(1)}% vốn`}
+ $('win').textContent='Thắng +'+usd(W).replace('+-','-');$('lose').textContent='Thua -'+usd(L);
+ $('lot').textContent=t?t.lot.toFixed(2):'–';$('entry').textContent=t?px(t.entry):'–';$('sl').textContent=t?px(t.sl):'–';$('tp').textContent=t?px(t.tp):'–';$('real').textContent=t?both(t.real):'–';
  $('slT').textContent=t?`Cắt lỗ (SL), cách ${px(t.dist)}`:'Cắt lỗ (SL)';$('tpT').textContent=`Chốt lời (TP), ${o?o.rr:S.rr}R`;
- if(!o&&t&&t.lot<.01)w=`Vốn chưa đủ cho lệnh nhỏ nhất: 0.01 lot sẽ lỗ ${usd(t.per*.01)}, tức ${(t.per/S.cap).toFixed(1)}% vốn, vượt mức ${S.risk}%.`;
+ if(b&&t.lot<.01)w=`Vốn chưa đủ 0.01 lot ở mức ${S.risk}%.`+(cent()?'':' Dùng tài khoản Cent sẽ chia nhỏ lot được.')+' Muốn vào vẫn phải chọn 0.01 lot và chịu mức lỗ ghi ở nút dưới.';
+ else if(b&&t.real>=S.cap)w='Dính SL là mất hết vốn, không vào được lệnh này.';
+ else if(b&&t.lot>200)w='Exness giới hạn 200 lot mỗi lệnh.';
  $('warn').textContent=w;$('state').textContent=o?`Đang có lệnh ${o.side==='buy'?'mua':'bán'}, chốt lúc ${hm(o.t)}`:busy?'Đang lấy giá mới…':'Xem trước';
  $('go').textContent=o?'Đang có lệnh':busy?'Đang lấy giá…':'Bắt đầu vào lệnh';$('close').hidden=!o;
  $('ddT').textContent=`Nếu thua liên tiếp ở mức ${ok?S.risk:'–'}%`;
@@ -160,7 +177,7 @@ function draw(){
  const h=S.hist;$('none').hidden=h.length>0;$('tbl').hidden=$('undo').hidden=!h.length;$('undo').disabled=!!o;
  $('hist').replaceChildren(...h.slice(-50).reverse().map(x=>{const tr=document.createElement('tr');for(const v of[new Date(x.t).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),`${x.side==='buy'?'Mua':'Bán'} ${x.lot.toFixed(2)}`,(x.pnl>0?'+':'')+usd(x.pnl),usd(x.after)]){const td=document.createElement('td');td.textContent=v;tr.append(td)}return tr}));
 }
-function finish(pnl){const o=S.open;if(!o)return;const after=Math.max(0,Math.round((S.cap+pnl)*100)/100);S.hist.push({t:Date.now(),side:o.side,lot:o.lot,pnl,before:S.cap,after});S.cap=after;$('cap').value=after;S.open=null;S.sample=false;$('pnl').value='';man={price:false,atr:false};store();refresh()}
+function finish(pnl){const o=S.open;if(!o)return;const after=Math.max(0,Math.round((S.cap+pnl)*100)/100);S.hist.push({t:Date.now(),side:o.side,lot:o.lot,pnl,before:S.cap,after});S.cap=after;$('cap').value=after;S.open=null;S.sample=false;$('pnl').value='';man={price:false,atr:false};pick='lo';store();refresh()}
 FIELDS.forEach(f=>$(f).addEventListener('input',e=>{S[f]=+e.target.value;if(f==='cap')S.sample=false;msg='';store();if(f==='period')useCandles();draw()}));
 SEL.forEach(f=>$(f).addEventListener('change',e=>{S[f]=e.target.value;store();useCandles();draw()}));
 ['price','atr'].forEach(f=>$(f).addEventListener('input',()=>{man[f]=true;msg='';$(f+'Note').textContent='Số gõ tay, bấm Lấy giá mới để về tự động';draw()}));
@@ -169,8 +186,11 @@ for(const x of['buy','sell'])$(x).onclick=()=>{S.side=x;store();draw()};
 $('refresh').onclick=()=>{man={price:false,atr:false};refresh()};
 $('go').onclick=async()=>{if(busy||S.open)return;if(!(man.price&&man.atr))await refresh();const p=+$('price').value,a=+$('atr').value;
  if(!valid())msg='Kiểm tra lại vốn, % rủi ro và cài đặt.';else if(!(p>0&&a>0))msg='Chưa có giá hoặc ATR. Gõ tay số trên MT4/MT5 rồi bấm lại.';
- else{const t=plan(S,p,a);if(t.lot>=.01){S.open={...t,side:S.side,rr:S.rr,t:Date.now()};store()}}draw()};
-$('win').onclick=()=>finish(S.open.risk*S.open.rr);$('lose').onclick=()=>finish(-S.open.risk);
+ else{const q=plan(S,p,a),t=withLot(S,q,q[pick]);if(t.lot>=.01&&t.lot<=200&&t.real<S.cap){S.open={...t,side:S.side,rr:S.rr,t:Date.now()};store()}}draw()};
+$('win').onclick=()=>finish(S.open.win??S.open.real*S.open.rr);$('lose').onclick=()=>finish(-S.open.real);
+for(const k of['lo','hi'])$(k).onclick=()=>{pick=k;msg='';draw()};
+function setAcc(a){if(S.acc===a||busy)return;const n=S.other;S.other=Object.fromEntries(PER.map(k=>[k,S[k]]));Object.assign(S,n);S.acc=a;pick='lo';msg='';$('pnl').value='';for(const f of['cap','risk','size','fee'])$(f).value=S[f];store();draw()}
+$('accPro').onclick=()=>setAcc('pro');$('accCent').onclick=()=>setAcc('cent');
 $('save').onclick=()=>{const v=$('pnl').value;if(v===''){msg='Gõ số lãi/lỗ thật trước đã.';draw();return}msg='';finish(+v)};
 $('cancel').onclick=()=>{S.open=null;msg='';store();draw()};
 $('undo').onclick=()=>{const x=S.hist.pop();if(x){S.cap=x.before;$('cap').value=S.cap;store();draw()}};
