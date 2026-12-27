@@ -43,7 +43,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}details .two{margin-top:1
 </head>
 <body>
 <main>
-<header><div><h1>Tính lot vàng H1</h1><p class="soft" id="ma">Đang tải nến H1…</p></div><p class="soft" id="market"></p></header>
+<header><div><h1>Tính lot vàng H1</h1></div><p class="soft" id="market"></p></header>
 <div class="cols">
  <div class="stack">
   <section class="stack">
@@ -63,7 +63,6 @@ summary{cursor:pointer;font-weight:600;min-height:32px}details .two{margin-top:1
     <div><label for="rr">Thắng ăn mấy lần rủi ro</label><input id="rr" type="number" min="0" step="any"></div>
     <div><label for="period">Số nến tính ATR</label><input id="period" type="number" min="2" max="50" step="1"></div>
     <div><label for="atrType">Kiểu ATR</label><select id="atrType"><option value="sma">MT4/MT5</option><option value="rma">TradingView</option></select></div>
-    <div><label for="maType">Loại MA</label><select id="maType"><option value="sma">SMA</option><option value="ema">EMA</option></select></div>
     <div><label for="size">1 lot bằng (oz)</label><input id="size" type="number" min="0" step="any"></div>
     <div><label for="fee">Phí khứ hồi mỗi lot ($)</label><input id="fee" type="number" min="0" step="any"></div>
    </div></details>
@@ -99,8 +98,6 @@ const sum=a=>a.reduce((x,y)=>x+y,0);
 function calcATR(c,n,type){const tr=c.slice(1).map((k,i)=>Math.max(k.h,c[i].c)-Math.min(k.l,c[i].c));if(tr.length<n)return null;
  if(type==='sma')return sum(tr.slice(-n))/n;
  let a=sum(tr.slice(0,n))/n;for(const t of tr.slice(n))a=(a*(n-1)+t)/n;return a}
-function series(v,n,type){const o=[];let e;v.forEach((x,i)=>{if(i<n-1)return;if(type==='sma'||e===undefined)e=sum(v.slice(i-n+1,i+1))/n;else e+=(x-e)*2/(n+1);o[i]=e});return o}
-function maState(c,type){const v=c.map(k=>k.c),a=series(v,9,type),b=series(v,21,type);let i=v.length-1;if(i<21)return null;const up=a[i]>b[i];let ago=0;while(i>20&&(a[i]>b[i])===up){i--;ago++}return{up,ago}}
 function plan(s,price,atr){const risk=s.cap*s.risk/100,dist=atr*s.mult,per=dist*s.size+s.fee,raw=risk/per,lo=Math.floor(raw*100+1e-7)/100,hi=Math.ceil(raw*100-1e-7)/100,sg=s.side==='buy'?1:-1;
  return{risk,dist,per,raw,lo,hi,entry:price,sl:price-sg*dist,tp:price+sg*dist*s.rr}}
 // Tiền thua/thắng thật của đúng số lot đã chọn
@@ -119,7 +116,7 @@ async function getSpot(){try{const j=await get('https://api.gold-api.com/price/X
 <script>
 {
 const $=i=>document.getElementById(i),KEY='lot-vang-v1';
-const S={cap:1000,risk:4,mult:2,rr:1,period:14,atrType:'sma',maType:'sma',size:100,fee:0,side:'buy',sample:true,open:null,hist:[]};
+const S={cap:1000,risk:4,mult:2,rr:1,period:14,atrType:'sma',size:100,fee:0,side:'buy',sample:true,open:null,hist:[]};
 const PER=['cap','risk','size','fee','sample','open','hist'];
 S.acc='pro';S.other={cap:15,risk:4,size:1,fee:0,sample:true,open:null,hist:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
@@ -130,14 +127,13 @@ const usc=x=>Math.round(x*100).toLocaleString('en-US')+' USC';
 const both=x=>usd(x)+(cent()?` (${usc(x)})`:'');
 const px=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const hm=t=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
-const FIELDS=['cap','risk','mult','rr','period','size','fee'],SEL=['atrType','maType'];
+const FIELDS=['cap','risk','mult','rr','period','size','fee'],SEL=['atrType'];
 let candles=null,man={price:false,atr:false},busy=false,msg='';
 for(const f of[...FIELDS,...SEL])$(f).value=S[f];
 const valid=()=>S.cap>0&&S.risk>0&&S.risk<=100&&S.mult>0&&S.size>0&&S.rr>=0&&S.fee>=0;
 
 function useCandles(){
- if(!candles){$('ma').textContent='Chưa tải được nến H1';if(!man.atr){$('atr').value='';$('atrNote').textContent='Không lấy được, gõ ATR từ MT4/MT5'}return}
- const m=maState(candles.c,S.maType);$('ma').textContent=m?`MA9 đang ${m.up?'trên':'dưới'} MA21, cắt ${m.up?'lên':'xuống'} từ ${m.ago} nến trước (nến đã đóng)`:'';
+ if(!candles){if(!man.atr){$('atr').value='';$('atrNote').textContent='Không lấy được, gõ ATR từ MT4/MT5'}return}
  if(!man.atr){const a=S.period>=2&&S.period<=50?calcATR(candles.c,Math.round(S.period),S.atrType):null;$('atr').value=a?a.toFixed(2):'';$('atrNote').textContent=a?`Tự tính, ${Math.round(S.period)} nến H1 (${candles.name})`:'Số nến phải từ 2 đến 50'}
 }
 async function refresh(){
